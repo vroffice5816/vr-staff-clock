@@ -1,0 +1,16 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { ensureDevice } from '@/lib/device';
+import { requireStaff } from '@/lib/session';
+import type { ActionState } from '@/lib/types';
+
+export async function registerThisDevice(_prev: ActionState): Promise<ActionState> {
+  const staff = await requireStaff();
+  const status = await ensureDevice(staff.id);
+  revalidatePath('/');
+  if (status === 'approved') return { ok: 'This device is ready.' };
+  if (status === 'pending') return { ok: 'Request sent. Your manager needs to approve this device.' };
+  if (status === 'other_staff') return { error: 'This device is registered to someone else.' };
+  return { error: 'Couldn’t register this device.' };
+}
