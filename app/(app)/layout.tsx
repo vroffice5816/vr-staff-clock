@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const links = [
     { href: '/', label: 'Home' },
-    { href: '/hours', label: 'My hours' },
+    { href: '/hours', label: 'My punches' },
     { href: '/requests', label: 'Requests' },
     ...(staff.role !== 'staff' ? [{ href: '/manage', label: 'Manage' }] : []),
     ...(staff.role === 'admin' ? [{ href: '/admin/staff', label: 'Admin' }] : []),

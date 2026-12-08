@@ -84,3 +84,10 @@ export async function getSettings(): Promise<Settings> {
   if (error) throw new Error(error.message);
   return { ...data, break_threshold_hours: Number(data.break_threshold_hours) } as Settings;
 }
+
+export type Holiday = { id: string; start_date: string; end_date: string; name: string; school_closed: boolean };
+
+export async function getHolidays(start: string, end: string): Promise<Holiday[]> {
+  const { data } = await db().from('holidays').select('*').lte('start_date', end).gte('end_date', start);
+  return (data ?? []) as Holiday[];
+}

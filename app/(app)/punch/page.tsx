@@ -42,6 +42,7 @@ export default async function PunchPage({ searchParams }: { searchParams: Promis
       locationName={preview.location_name ?? null}
       warning={preview.warning ?? null}
       noteRequired={Boolean(preview.note_required)}
+      openSince={preview.open_since ?? null}
       loc={loc ?? ''}
       k={k ?? ''}
       wantGps={wantGps}

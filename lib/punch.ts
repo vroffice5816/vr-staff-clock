@@ -4,7 +4,7 @@ import { currentDeviceHash } from '@/lib/device';
 import { clientIp } from '@/lib/ip';
 
 export type PunchResult = {
-  status: 'rejected' | 'ignored' | 'preview' | 'changed' | 'note_required' | 'ok';
+  status: 'rejected' | 'ignored' | 'preview' | 'changed' | 'note_required' | 'bad_time' | 'ok';
   reason?: string;
   kind?: 'in' | 'out';
   punched_at?: string;
@@ -13,6 +13,7 @@ export type PunchResult = {
   warning?: 'short_shift' | 'late_in' | null;
   note_required?: boolean;
   flags?: string[];
+  open_since?: string | null;
 };
 
 export type PunchInput = {
@@ -25,6 +26,8 @@ export type PunchInput = {
   accuracy?: number | null;
   note?: string | null;
   expectedKind?: string | null;
+  /** HH:MM they left, for "I'm coming back, I forgot to clock out". */
+  forgotOutAt?: string | null;
   commit: boolean;
 };
 
@@ -44,6 +47,7 @@ export async function callRecordPunch(i: PunchInput): Promise<PunchResult> {
     p_note: i.note ?? null,
     p_expected_kind: i.expectedKind ?? null,
     p_commit: i.commit,
+    p_forgot_out_at: i.forgotOutAt ?? null,
   });
   if (error) throw new Error(error.message);
   return data as PunchResult;

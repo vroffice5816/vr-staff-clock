@@ -18,6 +18,7 @@ type Props = {
   loc: string;
   k: string;
   wantGps: boolean;
+  openSince: string | null;
 };
 
 const WARNINGS = {
@@ -25,11 +26,17 @@ const WARNINGS = {
   late_in: 'It’s after 9 PM. Are you sure you want to clock IN?',
 };
 
-export function ConfirmPunch({ kind, mode, locationName, warning, noteRequired, loc, k, wantGps }: Props) {
+/** HH:MM (24 h) of an instant at the school. */
+const hhmm = (d: Date) =>
+  d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: SCHOOL_TIMEZONE });
+const clock = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: SCHOOL_TIMEZONE });
+
+export function ConfirmPunch({ kind, mode, locationName, warning, noteRequired, loc, k, wantGps, openSince }: Props) {
   const [result, action, pending] = useActionState<PunchResult | null, FormData>(commitPunch, null);
   const [now, setNow] = useState(() => new Date());
   const [gps, setGps] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
   const [sure, setSure] = useState(!warning);
+  const [forgot, setForgot] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -51,11 +58,14 @@ export function ConfirmPunch({ kind, mode, locationName, warning, noteRequired, 
       <div className="mx-auto max-w-md text-center">
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-8">
           <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-700 text-3xl text-white">✓</div>
-          <div className="text-2xl font-bold text-emerald-900">Clocked {result.kind?.toUpperCase()}</div>
+          <div className="text-2xl font-bold text-emerald-900">{result.flags?.includes('forgot_out') ? 'Welcome back: clocked IN' : `Clocked ${result.kind?.toUpperCase()}`}</div>
           <div className="mt-1 text-lg text-emerald-900">
             {new Date(result.punched_at!).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: SCHOOL_TIMEZONE })}
             {result.mode === 'remote' ? ' · Remote' : result.location_name ? ` · ${result.location_name}` : ''}
           </div>
+          {result.flags?.includes('forgot_out') && (
+            <p className="mt-3 text-sm text-emerald-900">Your manager will confirm the time you left. Until then, today shows “Needs review”.</p>
+          )}
         </div>
         <Link href="/" className={`${ui.btnSecondary} mt-4 w-full`}>Done</Link>
       </div>
@@ -66,6 +76,7 @@ export function ConfirmPunch({ kind, mode, locationName, warning, noteRequired, 
     result?.status === 'rejected' ? REJECT_MESSAGES[result.reason ?? ''] ?? 'This punch couldn’t be recorded.'
     : result?.status === 'note_required' ? 'Please add a short note on what you worked on.'
     : result?.status === 'ignored' ? 'Already recorded a moment ago.'
+    : result?.status === 'bad_time' ? 'The time you left must be after you clocked in and before now.'
     : null;
 
   const isIn = kind === 'in';
@@ -113,7 +124,41 @@ export function ConfirmPunch({ kind, mode, locationName, warning, noteRequired, 
           {pending ? 'Saving…' : `Confirm clock ${isIn ? 'in' : 'out'}`}
         </button>
         <Link href="/" className={`${ui.btnGhost} mt-2 w-full`}>Cancel</Link>
+        {!isIn && <p className="mt-3 text-xs text-slate-500">Don’t clock out for lunch: 30 minutes is taken off automatically.</p>}
       </form>
+
+      {!isIn && openSince && (
+        <div className={`${ui.card} mt-4 p-5`}>
+          {!forgot ? (
+            <button type="button" onClick={() => setForgot(true)} className="w-full text-left text-sm font-semibold text-emerald-800">
+              Coming back? I forgot to clock out when I left →
+            </button>
+          ) : (
+            <form action={action} className="space-y-3">
+              <div className="text-sm font-semibold text-slate-900">I forgot to clock out</div>
+              <p className="text-sm text-slate-600">
+                You clocked in at {clock(new Date(openSince))}. Enter when you left: you’ll be clocked back IN now, and your
+                manager will confirm the time you left.
+              </p>
+              <input type="hidden" name="mode" value={mode} />
+              <input type="hidden" name="loc" value={loc} />
+              <input type="hidden" name="k" value={k} />
+              <input type="hidden" name="expected" value="in" />
+              <div>
+                <label htmlFor="forgot_out" className="mb-1 block text-sm font-medium text-slate-700">I left at</label>
+                <input id="forgot_out" name="forgot_out" type="time" required min={hhmm(new Date(openSince))} max={hhmm(now)} className={ui.input} />
+              </div>
+              <div>
+                <label htmlFor="fnote" className="mb-1 block text-sm font-medium text-slate-700">Note (optional)</label>
+                <input id="fnote" name="note" maxLength={300} className={ui.input} placeholder="e.g. went to Brookside for a meeting" />
+              </div>
+              <button type="submit" disabled={pending} className={`${ui.btnPrimary} w-full py-3`}>
+                {pending ? 'Saving…' : 'Clock IN now'}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
     </div>
   );
 }

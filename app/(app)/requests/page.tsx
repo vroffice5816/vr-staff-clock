@@ -32,7 +32,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       <PageTitle title="Requests" />
       <Section title="Ask for a correction">
         <p className="mb-4 text-sm text-slate-600">
-          Forgot to scan, or scanned by mistake? Tell your manager what happened. Requests must be made within{' '}
+          Forgot to scan, scanned by mistake, or something missing on My punches? Tell your manager what happened. Requests must be made within{' '}
           {settings.request_window_days} days.
         </p>
         <RequestForm

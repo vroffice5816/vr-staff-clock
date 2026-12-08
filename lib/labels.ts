@@ -16,6 +16,7 @@ export const FLAG_LABELS: Record<string, string> = {
   over_12h: 'Over 12 h',
   gps_outside: 'GPS outside',
   holiday_or_weekend: 'Holiday/weekend',
+  forgot_out: 'Forgot to clock out',
 };
 
 export const REQUEST_TYPES: Record<string, string> = {

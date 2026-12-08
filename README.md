@@ -9,6 +9,10 @@ Supabase (Auth + Postgres), deployed on Vercel. It replaces the Google Form.
   **registered device**, with the time taken from the **database clock**. A saved link used at
   home is rejected.
 - Office staff with **Remote allowed** can clock in from home; those punches are labelled Remote.
+- **My punches** shows each school day with every punch and its location, flags missing days, and
+  links to "Report a problem".
+- Came back after forgetting to clock out? The confirm screen has **"I forgot to clock out"**: it clocks
+  you back in now and sends the manager a request for the time you left.
 - Forgotten punches go through **correction requests** that a manager approves. Punches are
   never edited or deleted, only voided, and every change is in the audit log.
 - The admin downloads a **payroll .xlsx** in the same layout as the monthly timesheet tabs.
@@ -16,7 +20,7 @@ Supabase (Auth + Postgres), deployed on Vercel. It replaces the Google Form.
 ## 1. Create the database (test project first)
 
 1. Create a Supabase project (region `ca-central-1`). Make a separate **test** project for trying it out.
-2. **SQL Editor**: run `supabase/migrations/20261126000000_init.sql`.
+2. **SQL Editor**: run the files in `supabase/migrations/` in order (`…_init.sql`, then `…_forgot_clock_out.sql`).
 3. Test project only: open `supabase/seed.sql`, change `office@vedicroots.ca` to the email you'll
    sign in with, and run it. It adds two locations, 8 sample staff and a month of punches with
    the awkward cases (Missing Out, remote day, step-out, after-6 PM, manager entry, pending device).
@@ -105,7 +109,8 @@ address instead of the app name.
 | Hours per day (Gross, Break, Net, status) | `daily_hours` view |
 | Sign-in (email code, Google) | `app/login`, `app/auth/callback`, `lib/sign-in.ts` |
 | Device cookie and registration | `lib/device.ts` |
-| Scan → confirm → save | `app/(app)/scan`, `app/(app)/punch` |
+| Scan → confirm → save (incl. "I forgot to clock out") | `app/(app)/scan`, `app/(app)/punch` |
+| My punches (day by day) | `app/(app)/hours` |
 | Manager screens | `app/(app)/manage` |
 | Admin screens | `app/(app)/admin` |
 | Payroll workbook | `lib/export.ts`, `app/api/export/route.ts` |

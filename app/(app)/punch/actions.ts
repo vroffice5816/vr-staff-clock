@@ -22,6 +22,7 @@ export async function commitPunch(_prev: PunchResult | null, formData: FormData)
     accuracy: num(formData.get('accuracy')),
     note: String(formData.get('note') ?? ''),
     expectedKind: String(formData.get('expected') ?? ''),
+    forgotOutAt: /^\d{2}:\d{2}$/.test(String(formData.get('forgot_out') ?? '')) ? String(formData.get('forgot_out')) : null,
     commit: true,
   });
   if (result.status === 'ok') revalidatePath('/');
