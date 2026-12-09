@@ -11,6 +11,7 @@ const num = (v: FormDataEntryValue | null) => {
 
 export async function commitPunch(_prev: PunchResult | null, formData: FormData): Promise<PunchResult> {
   const staff = await requireStaff();
+  if (staff.role !== 'staff') return { status: 'rejected', reason: 'admin_no_punch' };
   const mode = formData.get('mode') === 'remote' ? 'remote' : 'onsite';
   const result = await callRecordPunch({
     staffId: staff.id,

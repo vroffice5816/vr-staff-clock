@@ -9,6 +9,7 @@ const str = (v: FormDataEntryValue | null) => (typeof v === 'string' ? v.trim() 
 
 export async function submitRequest(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireStaff();
+  if (staff.role !== 'staff') return { error: 'Admin accounts do not submit requests.' };
   const type = str(formData.get('type'));
   if (!['missing_in', 'missing_out', 'void', 'other'].includes(type)) return { error: 'Choose what needs fixing.' };
   const { error } = await db().rpc('submit_request', {
@@ -22,11 +23,12 @@ export async function submitRequest(_prev: ActionState, formData: FormData): Pro
   if (error) return { error: error.message };
   revalidatePath('/requests');
   revalidatePath('/');
-  return { ok: 'Request sent to your manager.' };
+  return { ok: 'Request sent to the admin.' };
 }
 
 export async function cancelRequest(id: string, _prev: ActionState): Promise<ActionState> {
   const staff = await requireStaff();
+  if (staff.role !== 'staff') return { error: 'Admin accounts do not submit requests.' };
   const { error } = await db().rpc('cancel_request', { p_staff: staff.id, p_request: id });
   if (error) return { error: error.message };
   revalidatePath('/requests');

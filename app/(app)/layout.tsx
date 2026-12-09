@@ -12,13 +12,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!isSupabaseConfigured) return <NotConfigured />;
   const staff = await requireStaff();
 
-  const links = [
-    { href: '/', label: 'Home' },
-    { href: '/hours', label: 'My punches' },
-    { href: '/requests', label: 'Requests' },
-    ...(staff.role !== 'staff' ? [{ href: '/manage', label: 'Manage' }] : []),
-    ...(staff.role === 'admin' ? [{ href: '/admin/staff', label: 'Admin' }] : []),
-  ];
+  const links =
+    staff.role === 'admin'
+      ? [
+          { href: '/manage', label: 'Manage' },
+          { href: '/admin/staff', label: 'Admin' },
+        ]
+      : [
+          { href: '/', label: 'Home' },
+          { href: '/hours', label: 'My punches' },
+          { href: '/requests', label: 'Requests' },
+        ];
 
   return (
     <div className="min-h-screen">

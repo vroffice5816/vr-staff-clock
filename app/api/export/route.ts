@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const period = (await getPeriods()).find((p) => p.id === periodId);
   if (!period) return new NextResponse('Unknown period', { status: 400 });
 
-  let q = db().from('staff').select('*').eq('on_payroll', true).order('export_order').order('full_name');
+  let q = db().from('staff').select('*').eq('role', 'staff').eq('on_payroll', true).order('export_order').order('full_name');
   if (locationId) q = q.eq('home_location_id', locationId);
   const { data } = await q;
   const candidates = (data ?? []) as Staff[];

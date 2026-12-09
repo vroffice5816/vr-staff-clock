@@ -64,7 +64,7 @@ export function ConfirmPunch({ kind, mode, locationName, warning, noteRequired, 
             {result.mode === 'remote' ? ' · Remote' : result.location_name ? ` · ${result.location_name}` : ''}
           </div>
           {result.flags?.includes('forgot_out') && (
-            <p className="mt-3 text-sm text-emerald-900">Your manager will confirm the time you left. Until then, today shows “Needs review”.</p>
+            <p className="mt-3 text-sm text-emerald-900">An admin will confirm the time you left. Until then, today shows “Needs review”.</p>
           )}
         </div>
         <Link href="/" className={`${ui.btnSecondary} mt-4 w-full`}>Done</Link>
@@ -137,8 +137,8 @@ export function ConfirmPunch({ kind, mode, locationName, warning, noteRequired, 
             <form action={action} className="space-y-3">
               <div className="text-sm font-semibold text-slate-900">I forgot to clock out</div>
               <p className="text-sm text-slate-600">
-                You clocked in at {clock(new Date(openSince))}. Enter when you left: you’ll be clocked back IN now, and your
-                manager will confirm the time you left.
+                You clocked in at {clock(new Date(openSince))}. Enter when you left: you’ll be clocked back IN now, and an
+                admin will confirm the time you left.
               </p>
               <input type="hidden" name="mode" value={mode} />
               <input type="hidden" name="loc" value={loc} />

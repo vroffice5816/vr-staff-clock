@@ -29,7 +29,7 @@ export default async function AdminExport() {
         </form>
         <p className="mt-4 text-sm text-slate-600">
           Sheet 1 has the same layout as the monthly timesheet tabs (Time In, Step Out, Back In, Time Out, Gross, Break, Net per
-          person). Sheet 2 lists everything payroll should know about: remote days, manager entries, corrections, and days that
+          person). Sheet 2 lists everything payroll should know about: remote days, admin entries, corrections, and days that
           aren’t complete (highlighted in yellow on sheet 1, paid 0).
         </p>
       </Section>

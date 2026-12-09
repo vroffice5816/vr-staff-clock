@@ -3,7 +3,7 @@ import { ActionForm } from '@/components/action-form';
 import { Badge, Empty, PageTitle, Section, td, th } from '@/components/ui';
 import { getSettings, punchesFor, requestsFor } from '@/lib/data';
 import { REQUEST_TYPES } from '@/lib/labels';
-import { requireStaff } from '@/lib/session';
+import { requireRole } from '@/lib/session';
 import { addDays, fmtDate, fmtTime, todayLocal } from '@/lib/time';
 import { field } from '@/lib/ui';
 import { cancelRequest } from './actions';
@@ -19,7 +19,7 @@ const STATUS_TONE: Record<string, string> = {
 };
 
 export default async function RequestsPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
-  const staff = await requireStaff();
+  const staff = await requireRole('staff');
   const { date } = await searchParams;
   const today = todayLocal();
   const settings = await getSettings();
@@ -32,7 +32,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       <PageTitle title="Requests" />
       <Section title="Ask for a correction">
         <p className="mb-4 text-sm text-slate-600">
-          Forgot to scan, scanned by mistake, or something missing on My punches? Tell your manager what happened. Requests must be made within{' '}
+          Forgot to scan, scanned by mistake, or something missing on My punches? Tell the admin what happened. Requests must be made within{' '}
           {settings.request_window_days} days.
         </p>
         <RequestForm
@@ -60,7 +60,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
                     <td className={td}>{r.requested_time?.slice(0, 5) ?? ''}</td>
                     <td className={td}>
                       {r.reason}
-                      {r.review_note && <div className="text-xs text-slate-500">Manager: {r.review_note}</div>}
+                      {r.review_note && <div className="text-xs text-slate-500">Admin: {r.review_note}</div>}
                     </td>
                     <td className={td}><Badge tone={STATUS_TONE[r.status]}>{r.status}</Badge></td>
                     <td className={td}>

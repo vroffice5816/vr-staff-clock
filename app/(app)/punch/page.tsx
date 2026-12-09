@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { db } from '@/lib/supabase/admin';
 import { REJECT_MESSAGES } from '@/lib/labels';
 import { callRecordPunch } from '@/lib/punch';
-import { requireStaff } from '@/lib/session';
+import { requireRole } from '@/lib/session';
 import { fmtTime } from '@/lib/time';
 import { ui } from '@/lib/ui';
 import { ConfirmPunch } from './confirm';
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: 'Clock in / out' };
 export const dynamic = 'force-dynamic';
 
 export default async function PunchPage({ searchParams }: { searchParams: Promise<{ loc?: string; k?: string; mode?: string }> }) {
-  const staff = await requireStaff();
+  const staff = await requireRole('staff');
   const { loc, k, mode: m } = await searchParams;
   const mode = loc ? 'onsite' : m === 'remote' ? 'remote' : null;
   if (!mode) return <Problem message="Scan the QR code at the school entrance to clock in or out." />;

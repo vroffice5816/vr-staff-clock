@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 const REVIEW_FLAGS = ['remote', 'manager_entry', 'correction', 'after_cutoff', 'over_12h', 'gps_outside', 'holiday_or_weekend'];
 
 export default async function ManagePage() {
-  const me = await requireRole('manager', 'admin');
+  const me = await requireRole('admin');
   const people = (await managedStaff(me)).filter((s) => s.active);
   const ids = people.map((p) => p.id);
   const name = (id: string) => people.find((p) => p.id === id)?.full_name ?? '—';
@@ -41,7 +41,7 @@ export default async function ManagePage() {
       <PageTitle title="Manage" />
 
       <Section title={`Today · ${fmtDate(today)}`}>
-        {people.length === 0 ? <Empty>No staff assigned to your locations.</Empty> : (
+        {people.length === 0 ? <Empty>No active staff yet.</Empty> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[520px]">
               <thead className="border-b border-slate-200"><tr><th className={th}>Name</th><th className={th}>Status</th><th className={th}>Where</th></tr></thead>
@@ -77,16 +77,12 @@ export default async function ManagePage() {
                   {r.requested_time && <> at <b>{r.requested_time.slice(0, 5)}</b></>}
                 </div>
                 <div className="text-sm text-slate-600">“{r.reason}”</div>
-                {r.staff_id === me.id && me.role !== 'admin' ? (
-                  <p className="mt-1 text-xs text-slate-500">Your own request: the admin will handle it.</p>
-                ) : (
-                  <div className="mt-2 flex flex-wrap items-start gap-2">
-                    <ActionForm action={decideRequest.bind(null, r.id, true)} submit="Approve" buttonClass={field.btnSmallPrimary} className="flex flex-wrap items-center gap-2">
-                      <input name="note" placeholder="Note (optional)" className={`${ui.input} w-48 py-1`} />
-                    </ActionForm>
-                    <ActionForm action={decideRequest.bind(null, r.id, false)} submit="Reject" buttonClass={field.btnSmallDanger} className="" />
-                  </div>
-                )}
+                <div className="mt-2 flex flex-wrap items-start gap-2">
+                  <ActionForm action={decideRequest.bind(null, r.id, true)} submit="Approve" buttonClass={field.btnSmallPrimary} className="flex flex-wrap items-center gap-2">
+                    <input name="note" placeholder="Note (optional)" className={`${ui.input} w-48 py-1`} />
+                  </ActionForm>
+                  <ActionForm action={decideRequest.bind(null, r.id, false)} submit="Reject" buttonClass={field.btnSmallDanger} className="" />
+                </div>
               </li>
             ))}
           </ul>

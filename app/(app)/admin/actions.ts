@@ -56,15 +56,16 @@ export async function saveStaff(id: string | null, _prev: ActionState, fd: FormD
   const email = str(fd.get('email')).toLowerCase();
   const rawPassword = fd.get('password');
   const password = typeof rawPassword === 'string' ? rawPassword : '';
+  const role = str(fd.get('role')) === 'admin' ? 'admin' : 'staff';
   const row = {
     full_name: str(fd.get('full_name')),
     email,
-    role: str(fd.get('role')) || 'staff',
-    home_location_id: str(fd.get('home_location_id')) || null,
-    on_payroll: bool(fd.get('on_payroll')),
-    remote_allowed: bool(fd.get('remote_allowed')),
+    role,
+    home_location_id: role === 'admin' ? null : str(fd.get('home_location_id')) || null,
+    on_payroll: role === 'admin' ? false : bool(fd.get('on_payroll')),
+    remote_allowed: role === 'admin' ? false : bool(fd.get('remote_allowed')),
     active: id ? bool(fd.get('active')) : true,
-    export_order: numOrNull(fd.get('export_order')) ?? 100,
+    export_order: role === 'admin' ? 100 : (numOrNull(fd.get('export_order')) ?? 100),
   };
   if (!row.full_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Enter a name and a valid email.' };
   if (password && password.length < 6) return { error: 'Password must be at least 6 characters.' };
@@ -86,17 +87,13 @@ export async function saveStaff(id: string | null, _prev: ActionState, fd: FormD
   if (res.error) return { error: res.error.code === '23505' ? 'That email is already used by another staff member.' : res.error.message };
   const staffId = res.data.id as string;
 
-  // Managers: which locations they look after.
-  const locs = fd.getAll('manages').map(String).filter(Boolean);
+  // Clear any legacy manager_locations rows for this person.
   await db().from('manager_locations').delete().eq('staff_id', staffId);
-  if (row.role === 'manager' && locs.length) {
-    await db().from('manager_locations').insert(locs.map((location_id) => ({ staff_id: staffId, location_id })));
-  }
 
   const authError = await syncAuthUser(email, authUserId, password);
   if (authError) return { error: `Staff saved, but couldn’t update password: ${authError}` };
 
-  await audit(me.id, id ? 'staff_updated' : 'staff_added', 'staff', staffId, { ...row, manages: locs });
+  await audit(me.id, id ? 'staff_updated' : 'staff_added', 'staff', staffId, row);
   return ok(id ? 'Saved.' : `${row.full_name} added. They can sign in with ${email}.`);
 }
 

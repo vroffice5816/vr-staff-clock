@@ -37,29 +37,18 @@ export async function requireStaff(): Promise<Staff> {
 
 export async function requireRole(...roles: Role[]): Promise<Staff> {
   const staff = await requireStaff();
-  if (!roles.includes(staff.role)) redirect('/');
+  if (!roles.includes(staff.role)) redirect(staff.role === 'admin' ? '/manage' : '/');
   return staff;
 }
 
-/** Location ids a manager looks after (admins: every location). */
-export async function managedLocationIds(staff: Staff): Promise<string[]> {
-  if (staff.role === 'admin') {
-    const { data } = await db().from('locations').select('id');
-    return (data ?? []).map((l) => l.id as string);
-  }
-  if (staff.role !== 'manager') return [];
-  const { data } = await db().from('manager_locations').select('location_id').eq('staff_id', staff.id);
-  return (data ?? []).map((l) => l.location_id as string);
-}
-
-/** Staff a manager can act on: role 'staff' at their locations. Admins: everyone. */
+/** Staff members that admins manage (admins themselves don't clock in/out). */
 export async function managedStaff(staff: Staff): Promise<Staff[]> {
-  let q = db().from('staff').select('*').order('export_order').order('full_name');
-  if (staff.role !== 'admin') {
-    const locs = await managedLocationIds(staff);
-    if (locs.length === 0) return [];
-    q = q.eq('role', 'staff').in('home_location_id', locs);
-  }
-  const { data } = await q;
+  if (staff.role !== 'admin') return [];
+  const { data } = await db()
+    .from('staff')
+    .select('*')
+    .eq('role', 'staff')
+    .order('export_order')
+    .order('full_name');
   return (data ?? []) as Staff[];
 }

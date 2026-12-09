@@ -3,13 +3,13 @@ import { ActionForm } from '@/components/action-form';
 import { Notice, StatusBadge } from '@/components/ui';
 import { dailyHours, getLocations, punchesFor } from '@/lib/data';
 import { deviceState } from '@/lib/device';
-import { requireStaff } from '@/lib/session';
+import { requireRole } from '@/lib/session';
 import { addDays, fmtDate, fmtTime, todayLocal } from '@/lib/time';
 import { ui } from '@/lib/ui';
 import { registerThisDevice } from './actions';
 
 export default async function Home() {
-  const staff = await requireStaff();
+  const staff = await requireRole('staff');
   const today = todayLocal();
   const [device, punches, recent, locations] = await Promise.all([
     deviceState(staff.id),
@@ -71,7 +71,7 @@ export default async function Home() {
               <li key={p.id} className="flex items-center justify-between py-2 text-sm">
                 <span className="font-medium">{p.kind === 'in' ? 'In' : 'Out'}</span>
                 <span className="text-slate-600">
-                  {fmtTime(p.punched_at)} · {p.mode === 'remote' ? 'Remote' : p.mode === 'manager' ? 'Added by manager' : locName(p.location_id)}
+                  {fmtTime(p.punched_at)} · {p.mode === 'remote' ? 'Remote' : p.mode === 'manager' ? 'Added by admin' : locName(p.location_id)}
                 </span>
               </li>
             ))}
@@ -84,7 +84,7 @@ export default async function Home() {
 
 function DeviceCard({ state }: { state: string }) {
   if (state === 'pending')
-    return <Notice tone="warn">This device is waiting for your manager’s approval. You can’t clock in from it until then.</Notice>;
+    return <Notice tone="warn">This device is waiting for admin approval. You can’t clock in from it until then.</Notice>;
   if (state === 'other_staff')
     return <Notice tone="error">This device is registered to another staff member. Sign out and use your own device.</Notice>;
   return (

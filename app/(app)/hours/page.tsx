@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import { PeriodPicker } from '@/components/period-picker';
 import { Badge, Flags, PageTitle, StatusBadge } from '@/components/ui';
 import { dailyHours, getHolidays, getLocations, getSettings, pickPeriod, punchesFor, sum } from '@/lib/data';
-import { requireStaff } from '@/lib/session';
+import { requireRole } from '@/lib/session';
 import { dateRange, fmtDate, fmtTime, todayLocal } from '@/lib/time';
 import { field, ui } from '@/lib/ui';
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'My punches' };
  * so staff can check their own record and report anything wrong.
  */
 export default async function MyPunches({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
-  const staff = await requireStaff();
+  const staff = await requireRole('staff');
   const { period: pid } = await searchParams;
   const { period, periods } = await pickPeriod(pid);
   if (!period) return <PageTitle title="My punches" />;
@@ -84,7 +84,7 @@ export default async function MyPunches({ searchParams }: { searchParams: Promis
                       {i > 0 && <span className="text-slate-300">→</span>}
                       <span className={`rounded-md px-2 py-0.5 ${p.kind === 'in' ? 'bg-emerald-50 text-emerald-900' : 'bg-slate-100 text-slate-800'}`}>
                         <b>{p.kind === 'in' ? 'In' : 'Out'}</b> {fmtTime(p.punched_at)}
-                        <span className="text-slate-500"> · {p.mode === 'remote' ? 'Remote' : p.mode === 'manager' ? 'Added by manager' : locName(p.location_id)}</span>
+                        <span className="text-slate-500"> · {p.mode === 'remote' ? 'Remote' : p.mode === 'manager' ? 'Added by admin' : locName(p.location_id)}</span>
                       </span>
                     </li>
                   ))}

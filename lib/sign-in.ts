@@ -16,7 +16,7 @@ export async function siteOrigin(): Promise<string> {
 
 /**
  * After Supabase has verified the person: make sure they are active staff (else sign
- * them out again) and register this browser as their device.
+ * them out again) and register this browser as their device when they clock in/out.
  * Returns false when the email isn't a staff member.
  */
 export async function finishSignIn(): Promise<boolean> {
@@ -26,6 +26,8 @@ export async function finishSignIn(): Promise<boolean> {
     await supabase.auth.signOut();
     return false;
   }
-  await ensureDevice(staff.id);
+  if (staff.role !== 'admin') {
+    await ensureDevice(staff.id);
+  }
   return true;
 }

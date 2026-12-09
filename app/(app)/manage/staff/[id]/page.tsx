@@ -19,7 +19,7 @@ export default async function StaffDetail({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ period?: string; date?: string }>;
 }) {
-  const me = await requireRole('manager', 'admin');
+  const me = await requireRole('admin');
   const { id } = await params;
   const { period: pid, date } = await searchParams;
   const person = (await managedStaff(me)).find((s) => s.id === id);
@@ -63,7 +63,7 @@ export default async function StaffDetail({ params, searchParams }: {
                       <b>{p.kind === 'in' ? 'In' : 'Out'}</b> {fmtTime(p.punched_at)}
                       {p.status === 'void' && <> <Badge tone="bg-red-50 text-red-700 ring-red-200">void</Badge></>}
                     </td>
-                    <td className={td}>{p.mode === 'remote' ? 'Remote' : p.mode === 'manager' ? 'Manager' : locName(p.location_id)}</td>
+                    <td className={td}>{p.mode === 'remote' ? 'Remote' : p.mode === 'manager' ? 'Admin' : locName(p.location_id)}</td>
                     <td className={td}>
                       <Flags flags={p.flags} />
                       {p.note && <div className="text-xs text-slate-500">{p.note}</div>}

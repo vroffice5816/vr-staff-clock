@@ -10,7 +10,7 @@ export const DAY_STATUS: Record<DayStatus, { label: string; tone: string }> = {
 
 export const FLAG_LABELS: Record<string, string> = {
   remote: 'Remote',
-  manager_entry: 'Manager entry',
+  manager_entry: 'Admin entry',
   correction: 'Correction',
   after_cutoff: 'After cutoff',
   over_12h: 'Over 12 h',
@@ -30,7 +30,8 @@ export const REQUEST_TYPES: Record<string, string> = {
 export const REJECT_MESSAGES: Record<string, string> = {
   inactive: 'Your account is not active. Please contact the office.',
   device_unknown: 'This device isn’t registered to you. Go to Home and set up this device.',
-  device_not_approved: 'This device is waiting for your manager’s approval.',
+  device_not_approved: 'This device is waiting for admin approval.',
+  admin_no_punch: 'Admin accounts do not clock in or out.',
   bad_qr: 'This QR code isn’t valid. Scan the code posted at the school entrance.',
   not_on_school_network: 'You’re not on the school Wi-Fi. Connect to it and scan again.',
   remote_not_allowed: 'Remote clock-in isn’t turned on for your account.',

@@ -13,7 +13,7 @@ function done(ok: string): ActionState {
 }
 
 export async function decideRequest(id: string, approve: boolean, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const me = await requireRole('manager', 'admin');
+  const me = await requireRole('admin');
   const { error } = await db().rpc('decide_request', {
     p_actor: me.id, p_request: id, p_approve: approve, p_note: str(formData.get('note')) || null,
   });
@@ -21,19 +21,19 @@ export async function decideRequest(id: string, approve: boolean, _prev: ActionS
 }
 
 export async function decideDevice(id: string, approve: boolean, _prev: ActionState): Promise<ActionState> {
-  const me = await requireRole('manager', 'admin');
+  const me = await requireRole('admin');
   const { error } = await db().rpc('decide_device', { p_actor: me.id, p_device: id, p_approve: approve });
   return error ? { error: error.message } : done(approve ? 'Device approved.' : 'Device removed.');
 }
 
 export async function voidPunch(id: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const me = await requireRole('manager', 'admin');
+  const me = await requireRole('admin');
   const { error } = await db().rpc('void_punch', { p_actor: me.id, p_punch: id, p_reason: str(formData.get('reason')) });
   return error ? { error: error.message } : done('Punch voided.');
 }
 
 export async function addPunch(staffId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
-  const me = await requireRole('manager', 'admin');
+  const me = await requireRole('admin');
   const { error } = await db().rpc('manager_add_punch', {
     p_actor: me.id,
     p_staff: staffId,
