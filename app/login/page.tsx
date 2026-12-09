@@ -11,7 +11,7 @@ import { LoginForm } from './login-form';
 export const metadata: Metadata = { title: 'Sign in' };
 
 const ERRORS: Record<string, string> = {
-  google: 'Google sign-in didn’t work. Try again or use an email code.',
+  google: 'Google sign-in didn’t work. Try again or sign in with your email and password.',
   not_staff: 'That Google account isn’t registered for the staff clock. Use the email the office has on file.',
 };
 

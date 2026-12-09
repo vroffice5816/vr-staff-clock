@@ -23,10 +23,39 @@ function ok(msg: string, path = '/admin'): ActionState {
   return { ok: msg };
 }
 
+async function syncAuthUser(email: string, authUserId: string | null, password: string): Promise<string | null> {
+  if (authUserId) {
+    if (!password) return null;
+    const { error } = await db().auth.admin.updateUserById(authUserId, { password });
+    return error ? error.message : null;
+  }
+
+  const { error: createErr } = await db().auth.admin.createUser({
+    email,
+    email_confirm: true,
+    ...(password ? { password } : {}),
+  });
+  if (!createErr || !password) return null;
+
+  // Email may already exist in Auth (e.g. from the other school app). Update its password if requested.
+  for (let page = 1; ; page++) {
+    const { data, error } = await db().auth.admin.listUsers({ page, perPage: 200 });
+    if (error) return error.message;
+    const existing = data.users.find((u) => u.email?.toLowerCase() === email);
+    if (existing) {
+      const { error: updErr } = await db().auth.admin.updateUserById(existing.id, { password });
+      return updErr ? updErr.message : null;
+    }
+    if (data.users.length < 200) return createErr.message;
+  }
+}
+
 // ---------- Staff ----------
 export async function saveStaff(id: string | null, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const me = await requireRole('admin');
   const email = str(fd.get('email')).toLowerCase();
+  const rawPassword = fd.get('password');
+  const password = typeof rawPassword === 'string' ? rawPassword : '';
   const row = {
     full_name: str(fd.get('full_name')),
     email,
@@ -38,12 +67,18 @@ export async function saveStaff(id: string | null, _prev: ActionState, fd: FormD
     export_order: numOrNull(fd.get('export_order')) ?? 100,
   };
   if (!row.full_name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Enter a name and a valid email.' };
+  if (password && password.length < 6) return { error: 'Password must be at least 6 characters.' };
   if (id === me.id && (row.role !== 'admin' || !row.active)) return { error: 'You can’t remove your own admin access.' };
 
+  let authUserId: string | null = null;
   if (id) {
     // A new email means a new sign-in: unlink the old login.
-    const { data: old } = await db().from('staff').select('email').eq('id', id).single();
-    if (old && old.email !== email) Object.assign(row, { auth_user_id: null });
+    const { data: old } = await db().from('staff').select('email, auth_user_id').eq('id', id).single();
+    if (old && old.email !== email) {
+      Object.assign(row, { auth_user_id: null });
+    } else {
+      authUserId = (old?.auth_user_id as string | null) ?? null;
+    }
   }
   const res = id
     ? await db().from('staff').update(row).eq('id', id).select('id').single()
@@ -58,8 +93,8 @@ export async function saveStaff(id: string | null, _prev: ActionState, fd: FormD
     await db().from('manager_locations').insert(locs.map((location_id) => ({ staff_id: staffId, location_id })));
   }
 
-  // Create their sign-in account now, so Google sign-in works on day one.
-  await db().auth.admin.createUser({ email, email_confirm: true });
+  const authError = await syncAuthUser(email, authUserId, password);
+  if (authError) return { error: `Staff saved, but couldn’t update password: ${authError}` };
 
   await audit(me.id, id ? 'staff_updated' : 'staff_added', 'staff', staffId, { ...row, manages: locs });
   return ok(id ? 'Saved.' : `${row.full_name} added. They can sign in with ${email}.`);

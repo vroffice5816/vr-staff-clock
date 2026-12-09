@@ -1,66 +1,50 @@
 'use client';
 
 import { useActionState } from 'react';
-import { googleSignIn, sendCode, verifyCode, type LoginState } from './actions';
+import { googleSignIn, signInWithPassword, type LoginState } from './actions';
 import { ui } from '@/lib/ui';
 
 export function LoginForm({ next, google }: { next: string; google: boolean }) {
-  const [sent, send, sending] = useActionState<LoginState, FormData>(sendCode, { step: 'email' });
-  const [checked, check, checking] = useActionState<LoginState, FormData>(verifyCode, { step: 'code' });
-
-  const onCodeStep = sent.step === 'code' && checked.step !== 'email';
-  const error = onCodeStep ? checked.error : (checked.step === 'email' ? checked.error : undefined) ?? sent.error;
+  const [state, submit, pending] = useActionState<LoginState, FormData>(signInWithPassword, {});
 
   return (
     <div className="space-y-4">
-      {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">{error}</div>
+      {state.error && (
+        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">
+          {state.error}
+        </div>
       )}
 
-      {!onCodeStep ? (
+      {google && (
         <>
-          {google && (
-            <>
-              <form action={googleSignIn}>
-                <input type="hidden" name="next" value={next} />
-                <button type="submit" className={`${ui.btnSecondary} w-full py-2.5`}>
-                  <GoogleIcon /> Continue with Google
-                </button>
-              </form>
-              <div className="flex items-center gap-3 text-xs text-slate-400">
-                <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
-              </div>
-            </>
-          )}
-          <form action={send} className="space-y-4">
-            <div>
-              <label htmlFor="email" className="mb-1 block text-sm font-medium text-slate-700">Email</label>
-              <input id="email" name="email" type="email" required autoComplete="email" defaultValue={sent.email}
-                placeholder="you@example.com" className={ui.input} />
-            </div>
-            <button type="submit" disabled={sending} className={`${ui.btnPrimary} w-full py-2.5`}>
-              {sending ? 'Sending…' : 'Email me a code'}
+          <form action={googleSignIn}>
+            <input type="hidden" name="next" value={next} />
+            <button type="submit" className={`${ui.btnSecondary} w-full py-2.5`}>
+              <GoogleIcon /> Continue with Google
             </button>
           </form>
-        </>
-      ) : (
-        <form action={check} className="space-y-4">
-          {sent.info && <p className="text-sm text-slate-600">{sent.info}</p>}
-          <input type="hidden" name="email" value={sent.email} />
-          <input type="hidden" name="next" value={next} />
-          <div>
-            <label htmlFor="code" className="mb-1 block text-sm font-medium text-slate-700">Code</label>
-            <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" required maxLength={10}
-              className={`${ui.input} text-center text-2xl tracking-[0.4em]`} autoFocus />
+          <div className="flex items-center gap-3 text-xs text-slate-400">
+            <span className="h-px flex-1 bg-slate-200" /> or <span className="h-px flex-1 bg-slate-200" />
           </div>
-          <button type="submit" disabled={checking} className={`${ui.btnPrimary} w-full py-2.5`}>
-            {checking ? 'Checking…' : 'Sign in'}
-          </button>
-          <button type="button" onClick={() => window.location.reload()} className={`${ui.btnGhost} w-full`}>
-            Use a different email
-          </button>
-        </form>
+        </>
       )}
+
+      <form action={submit} className="space-y-4">
+        <input type="hidden" name="next" value={next} />
+        <div>
+          <label htmlFor="email" className="mb-1 block text-sm font-medium text-slate-700">Email</label>
+          <input id="email" name="email" type="email" required autoComplete="email" defaultValue={state.email}
+            placeholder="you@example.com" className={ui.input} />
+        </div>
+        <div>
+          <label htmlFor="password" className="mb-1 block text-sm font-medium text-slate-700">Password</label>
+          <input id="password" name="password" type="password" required autoComplete="current-password"
+            className={ui.input} />
+        </div>
+        <button type="submit" disabled={pending} className={`${ui.btnPrimary} w-full py-2.5`}>
+          {pending ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
     </div>
   );
 }

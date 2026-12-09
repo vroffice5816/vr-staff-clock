@@ -73,9 +73,14 @@ function StaffForm({ person, locations, manages }: { person?: Staff; locations: 
           <label className={field.label} htmlFor="full_name">Full name</label>
           <input id="full_name" name="full_name" required defaultValue={person?.full_name} className={ui.input} />
         </div>
-        <div className="sm:col-span-2">
+        <div className="sm:col-span-1">
           <label className={field.label} htmlFor="email">Email (used to sign in)</label>
           <input id="email" name="email" type="email" required defaultValue={person?.email} className={ui.input} />
+        </div>
+        <div className="sm:col-span-1">
+          <label className={field.label} htmlFor="password">Password (optional)</label>
+          <input id="password" name="password" type="password" minLength={6} autoComplete="new-password"
+            placeholder={person ? 'Leave blank to keep existing' : 'If not registered in other app'} className={ui.input} />
         </div>
         <div>
           <label className={field.label} htmlFor="role">Role</label>

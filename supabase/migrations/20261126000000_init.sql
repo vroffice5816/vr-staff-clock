@@ -700,21 +700,51 @@ select
 from x;
 
 -- ---------------------------------------------------------------------------------------
--- Permissions: only the server (service_role) may touch anything.
+-- Permissions: only the server (service_role) may touch Staff Clock objects.
+-- Scoped explicitly so sharing `public` with other school apps won't revoke their access.
 -- ---------------------------------------------------------------------------------------
 do $$
-declare t text;
+declare
+  t text;
+  f text;
 begin
   foreach t in array array['settings','locations','staff','manager_locations','devices','payroll_periods',
                            'holidays','punches','punch_attempts','correction_requests','audit_log'] loop
     execute format('alter table public.%I enable row level security', t);
   end loop;
+
+  foreach t in array array['settings','locations','staff','manager_locations','devices','payroll_periods',
+                           'holidays','punches','punch_attempts','correction_requests','audit_log','daily_hours'] loop
+    execute format('revoke all on public.%I from public, anon, authenticated', t);
+    execute format('grant all on public.%I to service_role', t);
+  end loop;
+
+  foreach t in array array['punch_attempts_id_seq','audit_log_id_seq'] loop
+    execute format('revoke all on sequence public.%I from public, anon, authenticated', t);
+    execute format('grant all on sequence public.%I to service_role', t);
+  end loop;
+
+  foreach f in array array[
+    'app_timezone()',
+    'local_today()',
+    'local_ts(date, time)',
+    'is_locked(date)',
+    'log_audit(uuid, text, text, text, jsonb, jsonb)',
+    'can_manage(uuid, uuid)',
+    'require_admin(uuid)',
+    'link_staff(uuid, text)',
+    'register_device(uuid, text, text, text)',
+    'decide_device(uuid, uuid, boolean)',
+    'punch_reject(uuid, inet, text, text, text, text)',
+    'record_punch(uuid, text, inet, text, text, text, double precision, double precision, double precision, text, text, boolean)',
+    'manager_add_punch(uuid, uuid, text, date, time, uuid, text)',
+    'void_punch(uuid, uuid, text)',
+    'submit_request(uuid, text, date, time, uuid, text)',
+    'cancel_request(uuid, uuid)',
+    'decide_request(uuid, uuid, boolean, text)',
+    'set_period_lock(uuid, uuid, boolean)'
+  ] loop
+    execute format('revoke all on function public.%s from public, anon, authenticated', f);
+    execute format('grant execute on function public.%s to service_role', f);
+  end loop;
 end $$;
-
-revoke all on all tables    in schema public from anon, authenticated;
-revoke all on all sequences in schema public from anon, authenticated;
-revoke all on all functions in schema public from public, anon, authenticated;
-
-grant all on all tables    in schema public to service_role;
-grant all on all sequences in schema public to service_role;
-grant execute on all functions in schema public to service_role;
