@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PeriodPicker } from '@/components/period-picker';
-import { Badge, Flags, PageTitle, StatusBadge } from '@/components/ui';
+import { Badge, Flags, Notice, PageTitle, StatusBadge } from '@/components/ui';
 import { dailyHours, getHolidays, getLocations, getSettings, pickPeriod, punchesFor, sum } from '@/lib/data';
 import { requireRole } from '@/lib/session';
 import { dateRange, fmtDate, fmtTime, todayLocal } from '@/lib/time';
@@ -18,7 +18,17 @@ export default async function MyPunches({ searchParams }: { searchParams: Promis
   const staff = await requireRole('staff');
   const { period: pid } = await searchParams;
   const { period, periods } = await pickPeriod(pid);
-  if (!period) return <PageTitle title="My punches" />;
+  if (!period) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <PageTitle title="My punches" />
+        <Notice>
+          Your punches are being saved, but no pay period has been set up yet, so there’s nothing to show here. Please let
+          the office know.
+        </Notice>
+      </div>
+    );
+  }
 
   const today = todayLocal();
   const last = period.end_date < today ? period.end_date : today;
