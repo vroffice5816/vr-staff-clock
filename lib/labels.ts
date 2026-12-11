@@ -38,3 +38,26 @@ export const REJECT_MESSAGES: Record<string, string> = {
   bad_mode: 'Something went wrong. Please scan again.',
   period_locked: 'This payroll period is closed. Please contact the office.',
 };
+
+export const LEAVE_TYPES: Record<string, string> = {
+  sick: 'Sick',
+  vacation: 'Vacation',
+  personal: 'Personal',
+  other: 'Other leave',
+};
+
+export const REQUEST_STATUS_TONE: Record<string, string> = {
+  pending: 'bg-violet-50 text-violet-800 ring-violet-200',
+  approved: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+  rejected: 'bg-red-50 text-red-800 ring-red-200',
+  cancelled: 'bg-slate-100 text-slate-600 ring-slate-200',
+};
+
+/** Grey for approved leave on My punches; violet while it's waiting for the admin. */
+export const LEAVE_DAY_TONE = {
+  approved: 'bg-slate-100 text-slate-700 ring-slate-300',
+  pending: 'bg-violet-50 text-violet-800 ring-violet-200',
+} as const;
+
+/** Planned leave that must be asked for ahead of time (Settings → leave notice). */
+export const NOTICE_LEAVE_TYPES = ['vacation', 'personal'];

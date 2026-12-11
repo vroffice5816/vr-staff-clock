@@ -10,17 +10,23 @@ Supabase (Auth + Postgres), deployed on Vercel. It replaces the Google Form.
   home is rejected.
 - Office staff with **Remote allowed** can clock in from home; those punches are labelled Remote.
 - **My punches** shows each school day with every punch and its location, flags missing days, and
-  links to "Report a problem".
+  links to "Fix a punch" and "Request leave".
 - Came back after forgetting to clock out? The confirm screen has **"I forgot to clock out"**: it clocks
   you back in now and sends the manager a request for the time you left.
 - Forgotten punches go through **correction requests** that a manager approves. Punches are
   never edited or deleted, only voided, and every change is in the audit log.
+- **Leave**: staff ask for sick, vacation, personal or other leave (full days or part of a day, ahead of
+  time or for a recent past day). Vacation and personal leave need 14 days notice (Admin → Settings);
+  sick and other leave can be reported any time. An admin approves or rejects it, or records it directly, and the
+  staff member sees the answer on their Home page. Leave is recorded, not paid: the export lists it
+  and the director decides.
 - The admin downloads a **payroll .xlsx** in the same layout as the monthly timesheet tabs.
 
 ## 1. Create the database (test project first)
 
 1. Create a Supabase project (region `ca-central-1`). Make a separate **test** project for trying it out.
-2. **SQL Editor**: run the files in `supabase/migrations/` in order (`…_init.sql`, then `…_forgot_clock_out.sql`).
+2. **SQL Editor**: run the files in `supabase/migrations/` in order (`…_init.sql`, `…_forgot_clock_out.sql`,
+   `…_merge_manager_admin.sql`, `…_leave_requests.sql`, then `…_leave_notice.sql`).
 3. Test project only: open `supabase/seed.sql`, change `office@vedicroots.ca` to the email you'll
    sign in with, and run it. It adds two locations, 8 sample staff and a month of punches with
    the awkward cases (Missing Out, remote day, step-out, after-6 PM, manager entry, pending device).
@@ -113,7 +119,8 @@ address instead of the app name.
 | My punches (day by day) | `app/(app)/hours` |
 | Manager screens | `app/(app)/manage` |
 | Admin screens | `app/(app)/admin` |
-| Payroll workbook | `lib/export.ts`, `app/api/export/route.ts` |
+| Leave requests and notifications | `supabase/migrations/…_leave_requests.sql`, `app/(app)/leave`, `lib/leave.ts` |
+| Payroll workbook (timesheet, Exceptions and Leave sheets) | `lib/export.ts`, `app/api/export/route.ts` |
 
 **Security model.** The browser never talks to Supabase directly. The anon/authenticated roles have
 no access to any table or function, so a leaked public key can't read hours or create punches.

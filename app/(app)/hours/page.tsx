@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { PeriodPicker } from '@/components/period-picker';
 import { Badge, Flags, Notice, PageTitle, StatusBadge } from '@/components/ui';
-import { dailyHours, getHolidays, getLocations, getSettings, pickPeriod, punchesFor, sum } from '@/lib/data';
+import { dailyHours, getHolidays, getLocations, getSettings, leaveFor, pickPeriod, punchesFor, sum } from '@/lib/data';
+import { LEAVE_DAY_TONE } from '@/lib/labels';
+import { leaveLabel, leaveOn } from '@/lib/leave';
 import { requireRole } from '@/lib/session';
 import { dateRange, fmtDate, fmtTime, todayLocal } from '@/lib/time';
 import { field, ui } from '@/lib/ui';
@@ -32,12 +34,13 @@ export default async function MyPunches({ searchParams }: { searchParams: Promis
 
   const today = todayLocal();
   const last = period.end_date < today ? period.end_date : today;
-  const [days, punches, holidays, locations, settings] = await Promise.all([
+  const [days, punches, holidays, locations, settings, leave] = await Promise.all([
     dailyHours([staff.id], period.start_date, period.end_date),
     punchesFor([staff.id], period.start_date, period.end_date),
     getHolidays(period.start_date, period.end_date),
     getLocations(),
     getSettings(),
+    leaveFor([staff.id], { start: period.start_date, end: period.end_date, statuses: ['pending', 'approved'] }),
   ]);
   const locName = (id: string | null) => locations.find((l) => l.id === id)?.name ?? '';
   const holidayOn = (d: string) => holidays.find((h) => h.school_closed && h.start_date <= d && d <= h.end_date);
@@ -45,11 +48,18 @@ export default async function MyPunches({ searchParams }: { searchParams: Promis
 
   const rows = period.start_date > last ? [] : dateRange(period.start_date, last)
     .reverse()
-    .map((date) => ({ date, day: days.find((d) => d.work_date === date), punches: punches.filter((p) => p.work_date === date) }))
+    .map((date) => ({
+      date,
+      day: days.find((d) => d.work_date === date),
+      punches: punches.filter((p) => p.work_date === date),
+      off: leaveOn(leave, staff.id, date),
+    }))
     // Weekends and closures only appear if something was recorded.
     .filter((r) => r.punches.length > 0 || (!isWeekend(r.date) && !holidayOn(r.date)));
 
-  const problems = rows.filter((r) => !r.day ? r.date < today : !['complete', 'open'].includes(r.day.day_status)).length;
+  // A past day with no punches needs attention, unless it's a full day of leave (asked for or approved).
+  const problems = rows.filter((r) =>
+    !r.day ? r.date < today && !(r.off && !r.off.part_day) : !['complete', 'open'].includes(r.day.day_status)).length;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -69,9 +79,10 @@ export default async function MyPunches({ searchParams }: { searchParams: Promis
       </p>
 
       <ul className="space-y-3">
-        {rows.map(({ date, day, punches: ps }) => {
+        {rows.map(({ date, day, punches: ps, off }) => {
           const noPunches = ps.length === 0;
           const isPast = date < today;
+          const fullDayOff = off && !off.part_day;
           return (
             <li key={date} className={`${ui.card} p-4`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -80,13 +91,20 @@ export default async function MyPunches({ searchParams }: { searchParams: Promis
                   {date === today && <span className="ml-2 text-xs font-medium text-slate-500">today</span>}
                 </div>
                 <div className="flex items-center gap-2">
-                  {day ? <StatusBadge status={day.day_status} /> : noPunches && isPast && <Badge tone="bg-red-50 text-red-800 ring-red-200">No punches</Badge>}
+                  {off && (
+                    <Badge tone={LEAVE_DAY_TONE[off.status === 'approved' ? 'approved' : 'pending']}>
+                      {leaveLabel(off)}{off.status === 'pending' && ' · waiting for approval'}
+                    </Badge>
+                  )}
+                  {day ? <StatusBadge status={day.day_status} /> : noPunches && isPast && !fullDayOff && <Badge tone="bg-red-50 text-red-800 ring-red-200">No punches</Badge>}
                   {day && day.net_hours > 0 && <span className="text-sm font-semibold tabular-nums">{day.net_hours.toFixed(2)} h</span>}
                 </div>
               </div>
 
               {noPunches ? (
-                <p className="mt-1 text-sm text-slate-500">{isPast ? 'Nothing recorded. If you worked this day, report it.' : 'Not clocked in yet.'}</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {fullDayOff ? 'On leave.' : isPast ? 'Nothing recorded. If you worked this day, or were off, let the admin know below.' : 'Not clocked in yet.'}
+                </p>
               ) : (
                 <ol className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                   {ps.map((p, i) => (
@@ -104,8 +122,9 @@ export default async function MyPunches({ searchParams }: { searchParams: Promis
               {day && day.flags.length > 0 && <div className="mt-2"><Flags flags={day.flags} /></div>}
 
               {(isPast || date === today) && (
-                <div className="mt-3">
-                  <Link href={`/requests?date=${date}`} className={field.btnSmall}>Report a problem</Link>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link href={`/requests?date=${date}`} className={field.btnSmall}>Fix a punch</Link>
+                  {!off && <Link href={`/leave?date=${date}`} className={field.btnSmall}>Request leave</Link>}
                 </div>
               )}
             </li>

@@ -5,12 +5,15 @@ import { ActionForm } from '@/components/action-form';
 import { HoursTable } from '@/components/hours-table';
 import { PeriodPicker } from '@/components/period-picker';
 import { Badge, Empty, Flags, PageTitle, Section, td, th } from '@/components/ui';
-import { dailyHours, getLocations, pickPeriod, punchesFor } from '@/lib/data';
+import { dailyHours, getLocations, leaveFor, pickPeriod, punchesFor } from '@/lib/data';
+import { REQUEST_STATUS_TONE } from '@/lib/labels';
+import { leaveDates, leaveLabel } from '@/lib/leave';
 import { managedStaff, requireRole } from '@/lib/session';
 import { db } from '@/lib/supabase/admin';
 import { fmtDate, fmtTime, localParts, todayLocal } from '@/lib/time';
 import { field, ui } from '@/lib/ui';
-import { addPunch, decideDevice, voidPunch } from '../../actions';
+import { LeaveForm } from '@/components/leave-form';
+import { addLeave, addPunch, cancelLeaveAsAdmin, decideDevice, voidPunch } from '../../actions';
 
 export const metadata: Metadata = { title: 'Staff member' };
 export const dynamic = 'force-dynamic';
@@ -26,11 +29,13 @@ export default async function StaffDetail({ params, searchParams }: {
   if (!person) notFound();
 
   const { period, periods } = await pickPeriod(pid);
-  const [days, punches, locations, devices] = await Promise.all([
+  const [days, punches, locations, devices, leave] = await Promise.all([
     period ? dailyHours([id], period.start_date, period.end_date) : [],
     period ? punchesFor([id], period.start_date, period.end_date, true) : [],
     getLocations(),
     db().from('devices').select('*').eq('staff_id', id).order('created_at', { ascending: false }).then((r) => r.data ?? []),
+    // This period's leave and anything booked after it.
+    leaveFor([id], { start: period?.start_date ?? todayLocal(), statuses: ['pending', 'approved'] }),
   ]);
   const locName = (lid: string | null) => locations.find((l) => l.id === lid)?.name ?? '';
   const shown = date ? punches.filter((p) => p.work_date === date) : punches.slice().reverse();
@@ -114,6 +119,30 @@ export default async function StaffDetail({ params, searchParams }: {
             <input id="reason" name="reason" required maxLength={300} className={ui.input} placeholder="e.g. Phone battery dead, confirmed arrival at front desk" />
           </div>
         </ActionForm>
+      </Section>
+
+      <Section title="Leave">
+        {leave.length === 0 ? <Empty>No leave in this period or booked after it.</Empty> : (
+          <ul className="mb-4 divide-y divide-slate-100">
+            {leave.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span>
+                  <b>{leaveDates(l)}</b> · {leaveLabel(l)} · <Badge tone={REQUEST_STATUS_TONE[l.status]}>{l.status}</Badge>
+                  <span className="block text-xs text-slate-500">
+                    {l.reason}
+                    {l.created_by !== l.staff_id && ' · recorded by the office'}
+                    {l.review_note && ` · Admin: ${l.review_note}`}
+                  </span>
+                </span>
+                <ActionForm action={cancelLeaveAsAdmin.bind(null, l.id)} submit="Cancel leave" buttonClass={field.btnSmallDanger}
+                  className="" confirm="Cancel this leave? They’ll get a notification." />
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mb-2 text-sm font-semibold text-slate-900">Record leave</div>
+        <p className="mb-3 text-xs text-slate-500">For someone who phoned in sick or asked in person. It’s approved straight away and they’re notified.</p>
+        <LeaveForm action={addLeave.bind(null, id)} submit="Record leave" defaultDate={date ?? todayLocal()} />
       </Section>
 
       <Section title="Devices">

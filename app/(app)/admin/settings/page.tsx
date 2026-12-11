@@ -30,6 +30,7 @@ export default async function AdminSettings() {
             {f('request_window_days', 'Correction window (days)', s.request_window_days, 'How far back staff can ask for a correction.')}
             {f('max_devices', 'Devices per person', s.max_devices, 'Approved devices allowed for on-site staff.')}
             {f('max_devices_remote', 'Devices per remote-allowed person', s.max_devices_remote, 'e.g. a phone and a laptop.')}
+            {f('leave_notice_days', 'Leave notice (days)', s.leave_notice_days, 'Vacation and personal leave must be asked for this far ahead. Sick leave is not limited.')}
           </div>
         </ActionForm>
       </Section>

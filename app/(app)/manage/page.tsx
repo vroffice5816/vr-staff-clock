@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { Badge, Empty, Flags, PageTitle, Section, StatusBadge, td, th } from '@/components/ui';
-import { dailyHours, getLocations, pickPeriod, punchesFor, requestsFor } from '@/lib/data';
-import { REJECT_MESSAGES, REQUEST_TYPES } from '@/lib/labels';
+import { dailyHours, getLocations, leaveFor, pickPeriod, punchesFor, requestsFor } from '@/lib/data';
+import { LEAVE_DAY_TONE, REJECT_MESSAGES, REQUEST_TYPES } from '@/lib/labels';
+import { leaveDates, leaveLabel, leaveOn } from '@/lib/leave';
 import { managedStaff, requireRole } from '@/lib/session';
 import { db } from '@/lib/supabase/admin';
 import { addDays, fmtDate, fmtTime, localParts, todayLocal } from '@/lib/time';
 import { field, ui } from '@/lib/ui';
-import { decideDevice, decideRequest } from './actions';
+import { decideDevice, decideLeave, decideRequest } from './actions';
 
 export const metadata: Metadata = { title: 'Manage' };
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,7 @@ export default async function ManagePage() {
   const today = todayLocal();
   const { period } = await pickPeriod();
 
-  const [locations, todays, requests, devices, days, attempts] = await Promise.all([
+  const [locations, todays, requests, devices, days, attempts, pendingLeave, todaysLeave] = await Promise.all([
     getLocations(),
     punchesFor(ids, today, today),
     requestsFor(ids, 'pending'),
@@ -32,6 +33,8 @@ export default async function ManagePage() {
     ids.length
       ? db().from('punch_attempts').select('*').in('staff_id', ids).gte('at', `${addDays(today, -7)}T00:00:00Z`).order('at', { ascending: false }).limit(30).then((r) => r.data ?? [])
       : [],
+    leaveFor(ids, { statuses: ['pending'] }),
+    leaveFor(ids, { start: today, end: today, statuses: ['approved'] }),
   ]);
   const locName = (id: string | null) => locations.find((l) => l.id === id)?.name ?? '';
   const toReview = days.filter((d) => d.day_status !== 'complete' && d.day_status !== 'open' || d.flags.some((f) => REVIEW_FLAGS.includes(f)));
@@ -49,11 +52,14 @@ export default async function ManagePage() {
                 {people.map((p) => {
                   const mine = todays.filter((x) => x.staff_id === p.id);
                   const last = mine.at(-1);
+                  const off = leaveOn(todaysLeave, p.id, today);
                   return (
                     <tr key={p.id}>
                       <td className={td}><Link className="font-medium hover:underline" href={`/manage/staff/${p.id}`}>{p.full_name}</Link></td>
                       <td className={td}>
-                        {!last && <span className="text-slate-400">Not in</span>}
+                        {!last && (off
+                          ? <Badge tone={LEAVE_DAY_TONE.approved}>On leave · {leaveLabel(off)}</Badge>
+                          : <span className="text-slate-400">Not in</span>)}
                         {last?.kind === 'in' && <Badge tone="bg-emerald-50 text-emerald-800 ring-emerald-200">In since {fmtTime(last.punched_at)}</Badge>}
                         {last?.kind === 'out' && <span>Left at {fmtTime(last.punched_at)}</span>}
                       </td>
@@ -82,6 +88,29 @@ export default async function ManagePage() {
                     <input name="note" placeholder="Note (optional)" className={`${ui.input} w-48 py-1`} />
                   </ActionForm>
                   <ActionForm action={decideRequest.bind(null, r.id, false)} submit="Reject" buttonClass={field.btnSmallDanger} className="" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={`Leave requests (${pendingLeave.length})`}>
+        {pendingLeave.length === 0 ? <Empty>Nothing waiting.</Empty> : (
+          <ul className="divide-y divide-slate-100">
+            {pendingLeave.slice().reverse().map((l) => (
+              <li key={l.id} className="py-3">
+                <div className="text-sm">
+                  <b>{name(l.staff_id)}</b> · {leaveDates(l)} · {leaveLabel(l)}
+                </div>
+                <div className="text-sm text-slate-600">“{l.reason}”</div>
+                <div className="mt-2 flex flex-wrap items-start gap-2">
+                  <ActionForm action={decideLeave.bind(null, l.id, true)} submit="Approve" buttonClass={field.btnSmallPrimary} className="flex flex-wrap items-center gap-2">
+                    <input name="note" placeholder="Note (optional)" className={`${ui.input} w-48 py-1`} />
+                  </ActionForm>
+                  <ActionForm action={decideLeave.bind(null, l.id, false)} submit="Reject" buttonClass={field.btnSmallDanger} className="flex flex-wrap items-center gap-2">
+                    <input name="note" placeholder="Why? (optional)" className={`${ui.input} w-48 py-1`} />
+                  </ActionForm>
                 </div>
               </li>
             ))}

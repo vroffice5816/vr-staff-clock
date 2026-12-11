@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { db } from '@/lib/supabase/admin';
+import { leaveFields } from '@/lib/leave';
 import { requireRole } from '@/lib/session';
 import type { ActionState } from '@/lib/types';
 
@@ -44,4 +45,25 @@ export async function addPunch(staffId: string, _prev: ActionState, formData: Fo
     p_reason: str(formData.get('reason')),
   });
   return error ? { error: error.message } : done('Punch added.');
+}
+
+// ---------- Leave ----------
+export async function decideLeave(id: string, approve: boolean, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requireRole('admin');
+  const { error } = await db().rpc('decide_leave', {
+    p_actor: me.id, p_leave: id, p_approve: approve, p_note: str(formData.get('note')) || null,
+  });
+  return error ? { error: error.message } : done(approve ? 'Leave approved.' : 'Leave rejected.');
+}
+
+export async function cancelLeaveAsAdmin(id: string, _prev: ActionState): Promise<ActionState> {
+  const me = await requireRole('admin');
+  const { error } = await db().rpc('cancel_leave', { p_actor: me.id, p_leave: id });
+  return error ? { error: error.message } : done('Leave cancelled.');
+}
+
+export async function addLeave(staffId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
+  const me = await requireRole('admin');
+  const { error } = await db().rpc('admin_add_leave', { p_actor: me.id, p_staff: staffId, ...leaveFields(formData) });
+  return error ? { error: error.message } : done('Leave recorded.');
 }

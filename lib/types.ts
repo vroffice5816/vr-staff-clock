@@ -85,3 +85,32 @@ export type CorrectionRequest = {
 };
 
 export type ActionState = { ok?: string; error?: string } | null;
+
+export type LeaveType = 'sick' | 'vacation' | 'personal' | 'other';
+
+export type LeaveRequest = {
+  id: string;
+  staff_id: string;
+  type: LeaveType;
+  start_date: string;
+  end_date: string;
+  part_day: boolean;
+  from_time: string | null;
+  to_time: string | null;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  created_by: string;
+  created_at: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+};
+
+export type Notification = {
+  id: string;
+  staff_id: string;
+  message: string;
+  link: string | null;
+  created_at: string;
+  read_at: string | null;
+};

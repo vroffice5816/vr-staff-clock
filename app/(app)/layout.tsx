@@ -21,7 +21,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       : [
           { href: '/', label: 'Home' },
           { href: '/hours', label: 'My punches' },
-          { href: '/requests', label: 'Requests' },
+          { href: '/requests', label: 'Fix a punch' },
+          { href: '/leave', label: 'Leave' },
         ];
 
   return (

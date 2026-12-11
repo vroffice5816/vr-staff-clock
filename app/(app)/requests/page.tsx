@@ -9,7 +9,7 @@ import { field } from '@/lib/ui';
 import { cancelRequest } from './actions';
 import { RequestForm } from './request-form';
 
-export const metadata: Metadata = { title: 'Requests' };
+export const metadata: Metadata = { title: 'Fix a punch' };
 
 const STATUS_TONE: Record<string, string> = {
   pending: 'bg-violet-50 text-violet-800 ring-violet-200',
@@ -29,10 +29,10 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
 
   return (
     <div>
-      <PageTitle title="Requests" />
+      <PageTitle title="Fix a punch" />
       <Section title="Ask for a correction">
         <p className="mb-4 text-sm text-slate-600">
-          Forgot to scan, scanned by mistake, or something missing on My punches? Tell the admin what happened. Requests must be made within{' '}
+          Forgot to scan, scanned by mistake, or something missing on My punches? Tell the admin what happened. Off sick or on vacation? Use Leave instead. Requests must be made within{' '}
           {settings.request_window_days} days.
         </p>
         <RequestForm
@@ -43,7 +43,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
         />
       </Section>
 
-      <Section title="My requests">
+      <Section title="My fix requests">
         {requests.length === 0 ? (
           <Empty>No requests yet.</Empty>
         ) : (

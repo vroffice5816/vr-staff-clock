@@ -183,6 +183,7 @@ export async function saveSettings(_prev: ActionState, fd: FormData): Promise<Ac
     request_window_days: numOrNull(fd.get('request_window_days')),
     max_devices: numOrNull(fd.get('max_devices')),
     max_devices_remote: numOrNull(fd.get('max_devices_remote')),
+    leave_notice_days: numOrNull(fd.get('leave_notice_days')),
   };
   if (Object.values(row).some((v) => v === null || v === '')) return { error: 'Fill in every field.' };
   const { error } = await db().from('settings').update(row).eq('id', true);

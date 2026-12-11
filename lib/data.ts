@@ -1,7 +1,7 @@
 import 'server-only';
 import { db } from '@/lib/supabase/admin';
 import { todayLocal } from '@/lib/time';
-import type { CorrectionRequest, DailyHours, Location, Period, Punch } from '@/lib/types';
+import type { CorrectionRequest, DailyHours, LeaveRequest, Location, Notification, Period, Punch } from '@/lib/types';
 
 export async function getPeriods(): Promise<Period[]> {
   const { data } = await db().from('payroll_periods').select('*').order('start_date', { ascending: false });
@@ -77,6 +77,7 @@ export type Settings = {
   request_window_days: number;
   max_devices: number;
   max_devices_remote: number;
+  leave_notice_days: number;
 };
 
 export async function getSettings(): Promise<Settings> {
@@ -90,4 +91,31 @@ export type Holiday = { id: string; start_date: string; end_date: string; name: 
 export async function getHolidays(start: string, end: string): Promise<Holiday[]> {
   const { data } = await db().from('holidays').select('*').lte('start_date', end).gte('end_date', start);
   return (data ?? []) as Holiday[];
+}
+
+/** Leave that overlaps start..end (or all of it, newest first, when no dates are given). */
+export async function leaveFor(
+  staffIds: string[],
+  opts: { start?: string; end?: string; statuses?: LeaveRequest['status'][] } = {},
+): Promise<LeaveRequest[]> {
+  if (staffIds.length === 0) return [];
+  let q = db().from('leave_requests').select('*').in('staff_id', staffIds);
+  if (opts.end) q = q.lte('start_date', opts.end);
+  if (opts.start) q = q.gte('end_date', opts.start);
+  if (opts.statuses) q = q.in('status', opts.statuses);
+  const { data, error } = await q.order('start_date', { ascending: false }).limit(500);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as LeaveRequest[];
+}
+
+export async function unreadNotifications(staffId: string): Promise<Notification[]> {
+  const { data, error } = await db()
+    .from('notifications')
+    .select('*')
+    .eq('staff_id', staffId)
+    .is('read_at', null)
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Notification[];
 }

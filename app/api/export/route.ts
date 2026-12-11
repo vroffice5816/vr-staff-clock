@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildPayrollWorkbook } from '@/lib/export';
-import { dailyHours, getPeriods, punchesFor } from '@/lib/data';
+import { dailyHours, getPeriods, leaveFor, punchesFor } from '@/lib/data';
 import { getStaff } from '@/lib/session';
 import { db } from '@/lib/supabase/admin';
 import type { Staff } from '@/lib/types';
@@ -22,14 +22,17 @@ export async function GET(request: NextRequest) {
   const candidates = (data ?? []) as Staff[];
   const ids = candidates.map((s) => s.id);
 
-  const [days, punches] = await Promise.all([
+  const [days, punches, leave] = await Promise.all([
     dailyHours(ids, period.start_date, period.end_date),
     punchesFor(ids, period.start_date, period.end_date),
+    leaveFor(ids, { start: period.start_date, end: period.end_date, statuses: ['pending', 'approved'] }),
   ]);
-  // Inactive people only appear if they worked in this period.
-  const staff = candidates.filter((s) => s.active || days.some((d) => d.staff_id === s.id));
+  // Inactive people only appear if they worked or had leave in this period.
+  const staff = candidates.filter(
+    (s) => s.active || days.some((d) => d.staff_id === s.id) || leave.some((l) => l.staff_id === s.id),
+  );
 
-  const buf = await buildPayrollWorkbook({ period, staff, days, punches });
+  const buf = await buildPayrollWorkbook({ period, staff, days, punches, leave });
   await db().from('audit_log').insert({
     actor_id: me.id, action: 'export', table_name: 'payroll_periods', record_id: period.id, after: { location: locationId },
   });

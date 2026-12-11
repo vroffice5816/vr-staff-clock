@@ -1,21 +1,22 @@
 import Link from 'next/link';
 import { ActionForm } from '@/components/action-form';
 import { Notice, StatusBadge } from '@/components/ui';
-import { dailyHours, getLocations, punchesFor } from '@/lib/data';
+import { dailyHours, getLocations, punchesFor, unreadNotifications } from '@/lib/data';
 import { deviceState } from '@/lib/device';
 import { requireRole } from '@/lib/session';
-import { addDays, fmtDate, fmtTime, todayLocal } from '@/lib/time';
-import { ui } from '@/lib/ui';
-import { registerThisDevice } from './actions';
+import { addDays, fmtDate, fmtTime, localParts, todayLocal } from '@/lib/time';
+import { field, ui } from '@/lib/ui';
+import { dismissNotifications, registerThisDevice } from './actions';
 
 export default async function Home() {
   const staff = await requireRole('staff');
   const today = todayLocal();
-  const [device, punches, recent, locations] = await Promise.all([
+  const [device, punches, recent, locations, notes] = await Promise.all([
     deviceState(staff.id),
     punchesFor([staff.id], today, today),
     dailyHours([staff.id], addDays(today, -14), addDays(today, -1)),
     getLocations(),
+    unreadNotifications(staff.id),
   ]);
   const locName = (id: string | null) => locations.find((l) => l.id === id)?.name;
   const last = punches.at(-1);
@@ -28,10 +29,25 @@ export default async function Home() {
 
       {device !== 'approved' && <DeviceCard state={device} />}
 
+      {notes.length > 0 && (
+        <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 shadow-sm">
+          <div className="mb-2 text-sm font-semibold text-sky-900">What’s new</div>
+          <ul className="space-y-2 text-sm text-sky-900">
+            {notes.map((n) => (
+              <li key={n.id}>
+                <span className="text-xs text-sky-700">{fmtDate(localParts(n.created_at).date)} · </span>
+                {n.link ? <Link className="hover:underline" href={n.link}>{n.message}</Link> : n.message}
+              </li>
+            ))}
+          </ul>
+          <ActionForm action={dismissNotifications} submit="Got it" buttonClass={field.btnSmall} className="mt-3" />
+        </div>
+      )}
+
       {problems.map((d) => (
         <Notice key={d.work_date} tone="error">
           <b>{fmtDate(d.work_date)}:</b> <StatusBadge status={d.day_status} /> That day pays 0 hours until it’s fixed.{' '}
-          <Link className="font-semibold underline" href={`/requests?date=${d.work_date}`}>Send a correction</Link>
+          <Link className="font-semibold underline" href={`/requests?date=${d.work_date}`}>Fix a punch</Link>
         </Notice>
       ))}
 

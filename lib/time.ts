@@ -72,3 +72,10 @@ export function excelTime(iso: string): number {
 export function monthTabName(isoDate: string): string {
   return fmtDate(isoDate, { month: 'short' }) + isoDate.slice(2, 4);
 }
+
+/** "1:30 PM" for a Postgres time of day such as "13:30:00". */
+export function fmtClock(t: string | null | undefined): string {
+  if (!t) return '';
+  const [h = 0, m = 0] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
